@@ -39,3 +39,12 @@ jobs:
           path: 'target/staging'
 
       - uses: actions/deploy-pages@v5
+
+  indexnow:
+    needs: deploy
+    if: github.ref == 'refs/heads/main'
+    uses: verronpro/maven-skin/.github/workflows/indexnow.yml@main
+    with:
+      host: imageio.verron.pro
+      key: 05c2e56eca851e2a8117c51023383e19
+      sitemap: https://imageio.verron.pro/sitemap.xml
