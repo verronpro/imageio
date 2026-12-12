@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import pro.verron.officestamper.api.OfficeStamperException;
+import pro.verron.officestamper.docx.DocxDocument;
 import pro.verron.officestamper.api.SecurityMode;
 import pro.verron.officestamper.preset.Image;
 
@@ -12,8 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static pro.verron.imageio.svg.utils.ContextFactory.objectContextFactory;
 import static pro.verron.imageio.svg.utils.ResourceUtils.getWordResource;
-import static pro.verron.officestamper.preset.OfficeStamperConfigurations.standard;
-import static pro.verron.officestamper.preset.OfficeStampers.docxPackageStamper;
+import static pro.verron.officestamper.docx.DocxOfficeStampers.standard;
+import static pro.verron.officestamper.preset.OfficeStampers.docxStamper;
 
 /// Black-box tests verifying SVG security mode behavior by stamping a document
 /// with an SVG payload that includes an internal DOCTYPE.
@@ -40,11 +41,11 @@ class SvgSecurityModeConfigurationTest {
     @DisplayName("RESTRICTED mode: stamping fails for SVG containing internal DOCTYPE")
     void restrictedMode_blocksInternalDoctypeSvg() {
         var cfg = standard().setSvgSecurityMode(SecurityMode.RESTRICTED);
-        var stamper = docxPackageStamper(cfg);
+        var stamper = docxStamper(cfg);
         var template = getWordResource("ImageReplacementInGlobalParagraphsTest.docx");
         var context = objectContextFactory().image(new Image(svgWithInternalDoctype()));
 
-        assertThrows(OfficeStamperException.class, () -> stamper.stamp(template, context));
+        assertThrows(OfficeStamperException.class, () -> stamper.stamp(new DocxDocument(template), context));
     }
 
     private static byte[] svgWithInternalDoctype() {
@@ -59,10 +60,10 @@ class SvgSecurityModeConfigurationTest {
     @DisplayName("PERMISSIVE mode: stamping succeeds for SVG containing internal DOCTYPE")
     void permissiveMode_allowsInternalDoctypeSvg() {
         var cfg = standard().setSvgSecurityMode(SecurityMode.PERMISSIVE);
-        var stamper = docxPackageStamper(cfg);
+        var stamper = docxStamper(cfg);
         var template = getWordResource("ImageReplacementInGlobalParagraphsTest.docx");
         var context = objectContextFactory().image(new Image(svgWithInternalDoctype()));
 
-        assertDoesNotThrow(() -> stamper.stamp(template, context));
+        assertDoesNotThrow(() -> stamper.stamp(new DocxDocument(template), context));
     }
 }
