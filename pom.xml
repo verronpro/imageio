@@ -227,7 +227,13 @@
             <dependency>
                 <groupId>pro.verron.office-stamper</groupId>
                 <artifactId>engine</artifactId>
-                <version>3.6</version>
+                <version>4.0</version>
+                <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>pro.verron.office-stamper</groupId>
+                <artifactId>officestamper-docx4j11</artifactId>
+                <version>4.0</version>
                 <scope>test</scope>
             </dependency>
             <dependency>

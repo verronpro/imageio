@@ -10,7 +10,7 @@ import java.nio.file.Path;
 
 import static pro.verron.imageio.svg.utils.ResourceUtils.getImage;
 import static pro.verron.imageio.svg.utils.ResourceUtils.getWordResource;
-import static pro.verron.officestamper.preset.OfficeStamperConfigurations.standard;
+import static pro.verron.officestamper.docx.DocxOfficeStampers.standard;
 
 
 @DisplayName("Image-related Features") class ImageTests

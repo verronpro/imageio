@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import pro.verron.officestamper.api.OfficeStamperConfiguration;
 import pro.verron.officestamper.api.OfficeStamperException;
+import pro.verron.officestamper.docx.DocxDocument;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -17,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static pro.verron.asciidoc.compiler.AsciiDocCompiler.toAsciidoc;
 import static pro.verron.imageio.emf.utils.ContextFactory.mapContextFactory;
 import static pro.verron.imageio.emf.utils.ContextFactory.objectContextFactory;
-import static pro.verron.officestamper.preset.OfficeStampers.docxPackageStamper;
+import static pro.verron.officestamper.preset.OfficeStampers.docxStamper;
 
 public class OfficeStamperTest {
     private static final Logger log = LoggerFactory.getLogger(OfficeStamperTest.class);
@@ -32,8 +33,9 @@ public class OfficeStamperTest {
             WordprocessingMLPackage template,
             String expected
     ) {
-        var stamper = docxPackageStamper(config);
-        var wordprocessingMLPackage = stamper.stamp(template, context);
+        var stamper = docxStamper(config);
+        var stamped = stamper.stamp(new DocxDocument(template), context);
+        var wordprocessingMLPackage = stamped.unwrap(WordprocessingMLPackage.class);
         OfficeStamperTest.writeOutputFile(wordprocessingMLPackage);
         var actual = toAsciidoc(wordprocessingMLPackage);
         assertEquals(expected.replace("\r\n", "\n"), actual.replace("\r\n", "\n"));
