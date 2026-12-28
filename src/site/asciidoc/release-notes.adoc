@@ -1,0 +1,18 @@
+= Release Notes
+
+== 3.5 (in development)
+
+* Upgraded the Office-stamper engine dependency to 4.0 and migrated the shared
+  test sources to the `officestamper-docx4j11` provider (`docxPackageStamper` →
+  `docxStamper`, explicit `DocxDocument` wrap/unwrap, provider preset config).
+* Harmonized generated report publishing (Javadoc, JaCoCo, Surefire) with canonical
+  links and shared `maven-skin` report styling.
+
+== 3.4
+
+* Standard `ImageIO` provider registration for SVG, EMF and WMF.
+* Lightweight metadata reading: detect vector formats and read dimensions without
+  full rendering.
+* Used by Office-stamper for embedding vector images in stamped documents.
+
+See https://github.com/verronpro/imageio/releases[GitHub Releases] for tagged artifacts.

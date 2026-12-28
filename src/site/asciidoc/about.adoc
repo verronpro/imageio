@@ -1,0 +1,20 @@
+= About ImageIO Tools
+
+ImageIO Tools provides Java `ImageIO` plugins for SVG, EMF and WMF. They register
+through the standard service provider mechanism, so applications can call
+`ImageIO.read(...)` without custom loading code.
+
+The modules focus on metadata: detecting vector files and reading their dimensions
+cheaply, without a full rendering pass. They were built to support vector images in
+https://office-stamper.verron.pro[Office-stamper] documents.
+
+== Author and license
+
+Maintained by Joseph Verron — https://verron.pro/about.html[About Me].
+Released under the MIT License.
+
+== Related projects
+
+* https://office-stamper.verron.pro[Office-stamper]
+* https://asciidoc.verron.pro[AsciiDoc Tools]
+* https://maven-skin.verron.pro[Maven Skin]

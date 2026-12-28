@@ -1,0 +1,25 @@
+= Contributing
+
+Source, issues and discussions are on https://github.com/verronpro/imageio[GitHub].
+
+== Building and testing
+
+[source,bash]
+----
+mvn verify
+----
+
+Java 25 and Maven 3.9+ are required. Each format module (`imageio-svg`,
+`imageio-emf`, `imageio-wmf`) has its own tests; run `mvn test` from the root to
+exercise all providers.
+
+== Documentation
+
+The site is built with `mvn verify site site:stage` and published on every push to
+`main`. Report pages (Javadoc, JaCoCo, Surefire) are enhanced with canonical URLs
+and navigation back to the module documentation.
+
+== Reporting issues
+
+Use https://github.com/verronpro/imageio/issues[Issues] with a sample vector file,
+the module and version, and the expected versus actual dimensions or rendering result.
