@@ -1,23 +1,38 @@
 = Examples
 
 Practical snippets for `imageio-emf`. The plugin is used through the standard `ImageIO`
-API.
+SPI and only reads header information.
 
-== Read an EMF file
+== Measure an EMF file
 
 [source,java]
 ----
-BufferedImage image = ImageIO.read(new File("image.emf"));
+try (ImageInputStream iis = ImageIO.createImageInputStream(new File("image.emf"))) {
+    Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
+    if (readers.hasNext()) {
+        ImageReader reader = readers.next();
+        reader.setInput(iis);
+        int width = reader.getWidth(0);
+        int height = reader.getHeight(0);
+    }
+}
 ----
 
 == Read from a stream
 
 [source,java]
 ----
-BufferedImage image = ImageIO.read(inputStream);
+try (ImageInputStream iis = ImageIO.createImageInputStream(inputStream)) {
+    Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
+    if (readers.hasNext()) {
+        ImageReader reader = readers.next();
+        reader.setInput(iis);
+        System.out.println(reader.getWidth(0) + "x" + reader.getHeight(0));
+    }
+}
 ----
 
 == Next steps
 
-* xref:getting-started.adoc[Getting Started] — add the dependency and read your first EMF.
-* xref:features.adoc[Features] — ImageIO integration and vector-quality rendering.
+* xref:getting-started.adoc[Getting Started] — add the dependency and measure your first EMF.
+* xref:features.adoc[Features] — header parsing, metadata, and limits.

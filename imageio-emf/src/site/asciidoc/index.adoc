@@ -1,1 +1,52 @@
-include::../../../README.adoc[]
+= ImageIO EMF
+
+Reads dimensions from the binary `EMR_HEADER` of Enhanced Metafile (EMF) streams and
+exposes a minimal `IIOMetadata` node — without interpreting any drawing records.
+
+xref:getting-started.adoc[Get started] xref:features.adoc[Features]
+
+`pro.verron.imageio:imageio-emf` · MIT License · link:../index.html[All modules]
+
+== Why this module exists
+
+EMF appears in Office documents and clip art, and Office-stamper needs to recognize it
+and know its size before embedding it. `imageio-emf` provides that through
+`EmfImageReaderSpi` and a small little-endian header parser, with no native Windows
+libraries and no metafile renderer. It is the only plugin in this project that
+implements `getImageMetadata(...)`.
+
+Where `imageio-svg` reads text attributes and `imageio-wmf` reads a placeable-header
+bounding box, this module reads the EMF record header and uses the device resolution to
+derive pixel dimensions when the bounding rectangle is empty.
+
+== What it does
+
+* *Detection*: requires at least 44 readable bytes and checks for `' EMF'` at offset 40.
+* *Dimensions*: reads `EMR_HEADER` (`nSize >= 88`) and uses `rclBounds` in pixels;
+  when that is empty, converts `rclFrame` (0.01 mm) using DPI estimated from
+  `szlDevice`/`szlMillimeters`, falling back to 96 DPI.
+* *Metadata*: `EMFMetadata` returns a `javax_imageio_1.0` `Dimension` node carrying
+  horizontal and vertical screen-size values.
+* *Boundaries*: no drawing records are interpreted, parsing leaves the stream position
+  advanced past the header (the byte order is restored), and
+  `EmfImageReader.read(...)` throws `UnsupportedOperationException`.
+
+[source,java]
+----
+try (ImageInputStream iis = ImageIO.createImageInputStream(new File("image.emf"))) {
+    Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
+    if (readers.hasNext()) {
+        ImageReader reader = readers.next();
+        reader.setInput(iis);
+        int width = reader.getWidth(0);
+        int height = reader.getHeight(0);
+    }
+}
+----
+
+== Explore the documentation
+
+* xref:getting-started.adoc[Getting Started] — add the dependency and measure an EMF file.
+* xref:features.adoc[Features] — header parsing, metadata, and limits.
+* xref:examples.adoc[Examples] — detection and dimension reading.
+

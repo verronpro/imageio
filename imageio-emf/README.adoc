@@ -1,40 +1,48 @@
 // suppress inspection "AsciiDocLinkResolve" for whole file
-:ghos: https://github.com/verronpro/imageio
 :docs: https://imageio.verron.pro/imageio-emf
 :blog: https://verron.pro
 
 = ImageIO EMF
 
-The `imageio-emf` module provides a plugin for the Java ImageIO API to read Enhanced Metafile (EMF) files.
-It allows for high-quality rendering of EMF content into `BufferedImage` using the standard ImageIO interface.
+An ImageIO `ImageReaderSpi` that reads dimensions from the binary `EMR_HEADER` of
+Enhanced Metafile (EMF) streams and exposes a minimal `IIOMetadata` node, without
+interpreting any drawing records.
 
-== Key Features
+== Why this module exists
 
-* **ImageIO Integration**: Automatically registered as a provider for EMF files.
-* **Vector Quality**: Preserves the vector quality of metafile content during rendering.
-* **Simple API**: Seamlessly integrates with `ImageIO.read()`.
+EMF appears in Office documents and clip art. Office-stamper needs to recognize it and
+know its size before embedding it, without native Windows libraries or a metafile
+renderer. It is the only plugin in this project that implements `getImageMetadata(...)`.
 
-== Quick Start
+== What it does
+
+* Requires at least 44 readable bytes and checks for `' EMF'` at offset 40.
+* Reads `EMR_HEADER` (`nSize >= 88`): `rclBounds` in pixels, or `rclFrame` (0.01 mm)
+  scaled by DPI estimated from `szlDevice`/`szlMillimeters` (96 DPI fallback).
+* `EMFMetadata` returns a `javax_imageio_1.0` `Dimension` node with horizontal and
+  vertical screen-size values.
+* Does *not* rasterize (`read(...)` throws `UnsupportedOperationException`) and leaves
+  the stream position advanced past the header.
 
 [source,java]
 ----
-BufferedImage image = ImageIO.read(new File("image.emf"));
+try (ImageInputStream iis = ImageIO.createImageInputStream(new File("image.emf"))) {
+    Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
+    if (readers.hasNext()) {
+        ImageReader reader = readers.next();
+        reader.setInput(iis);
+        int width = reader.getWidth(0);
+        int height = reader.getHeight(0);
+    }
+}
 ----
 
-== Maven Coordinates
-
-[source,xml]
-----
-<dependency>
-    <groupId>pro.verron.imageio</groupId>
-    <artifactId>imageio-emf</artifactId>
-    <version>${project.version}</version>
-</dependency>
-----
+Maven coordinates: `pro.verron.imageio:imageio-emf` (use the latest published version).
+Requires Java 25.
 
 == Documentation
 
-For more information, visit the {docs}[Official Documentation].
+{docs}[Official Documentation]
 
 == Author
 

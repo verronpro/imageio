@@ -1,40 +1,47 @@
 // suppress inspection "AsciiDocLinkResolve" for whole file
-:ghos: https://github.com/verronpro/imageio
 :docs: https://imageio.verron.pro/imageio-svg
 :blog: https://verron.pro
 
 = ImageIO SVG
 
-The `imageio-svg` module provides a plugin for the Java ImageIO API to read Scalable Vector Graphics (SVG) files.
-It uses Apache Batik for high-quality rendering of SVG content into `BufferedImage`.
+An ImageIO `ImageReaderSpi` that detects SVG streams and reads their dimensions from the
+root `<svg>` tag, with no XML parser, no rendering library and no runtime dependencies.
 
-== Key Features
+== Why this module exists
 
-* **ImageIO Integration**: Automatically registered as a provider for SVG files.
-* **High Quality**: Leverages Apache Batik for accurate vector rendering.
-* **Simple API**: Use `ImageIO.read()` to load SVG files just like any other image format.
+Office-stamper needs SVG image sizes while building OOXML packages; invoking a full SVG
+rasterizer just to measure a file would be overkill. `SvgImageReaderSpi` registers with
+ImageIO so callers can discover SVG streams through the standard SPI.
 
-== Quick Start
+== What it does
+
+* Detects `<svg` or `<svg:svg` in the first 2048 bytes.
+* Reads `width`/`height` attributes, or falls back to a four-number `viewBox`, scanning
+  up to 8192 bytes.
+* Converts `px`, `in`, `cm`, `mm`, `pt`, `pc` at 96 DPI (integer truncation).
+* Does *not* support CSS, `%` units, XML entities or rasterization:
+  `SvgImageReader.read(...)` throws `UnsupportedOperationException` and
+  `getImageMetadata(...)` returns `null`.
 
 [source,java]
 ----
-BufferedImage image = ImageIO.read(new File("image.svg"));
+try (ImageInputStream iis = ImageIO.createImageInputStream(new File("image.svg"))) {
+    Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
+    if (readers.hasNext()) {
+        ImageReader reader = readers.next();
+        reader.setInput(iis);
+        int width = reader.getWidth(0);
+        int height = reader.getHeight(0);
+    }
+}
 ----
 
-== Maven Coordinates
-
-[source,xml]
-----
-<dependency>
-    <groupId>pro.verron.imageio</groupId>
-    <artifactId>imageio-svg</artifactId>
-    <version>${project.version}</version>
-</dependency>
-----
+Maven coordinates: `pro.verron.imageio:imageio-svg` (use the latest published version).
+Requires Java 25.
 
 == Documentation
 
-For more information, visit the {docs}[Official Documentation].
+{docs}[Official Documentation]
 
 == Author
 

@@ -1,1 +1,49 @@
-include::../../../README.adoc[]
+= ImageIO WMF
+
+Detects *placeable* Windows Metafile (WMF) streams and computes their pixel dimensions
+from the 22-byte Aldus header, without rendering the metafile.
+
+xref:getting-started.adoc[Get started] xref:features.adoc[Features]
+
+`pro.verron.imageio:imageio-wmf` · MIT License · link:../index.html[All modules]
+
+== Why this module exists
+
+WMF files embedded in Office documents usually carry an Aldus "placeable" header that
+states their bounding box and physical scale. Office-stamper needs that information to
+size an image without pulling in a metafile interpreter. `imageio-wmf` registers
+`WmfImageReaderSpi` and reads just those 22 bytes, restoring the stream position
+afterwards so the caller can reuse the stream.
+
+Unlike `imageio-emf`, this plugin exposes no `IIOMetadata`; unlike `imageio-svg`, it
+reads a fixed binary header rather than scanning XML text.
+
+== What it does
+
+* *Detection*: checks the first four bytes for the little-endian placeable key
+  `0x9AC6CDD7`. Standard WMF files without that key are *not* recognized.
+* *Dimensions*: reads the signed-short bounding box and `inch` (units per inch), then
+  converts to pixels at a fixed 96 DPI (defaulting `inch` to 1440 when zero).
+* *Stream handling*: restores the position it started from before returning dimensions.
+* *Boundaries*: no metafile records are decoded, `getImageMetadata(...)` returns `null`,
+  and `WmfImageReader.read(...)` throws `UnsupportedOperationException`.
+
+[source,java]
+----
+try (ImageInputStream iis = ImageIO.createImageInputStream(new File("image.wmf"))) {
+    Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
+    if (readers.hasNext()) {
+        ImageReader reader = readers.next();
+        reader.setInput(iis);
+        int width = reader.getWidth(0);
+        int height = reader.getHeight(0);
+    }
+}
+----
+
+== Explore the documentation
+
+* xref:getting-started.adoc[Getting Started] — add the dependency and measure a WMF file.
+* xref:features.adoc[Features] — placeable header rules and limits.
+* xref:examples.adoc[Examples] — detection and dimension reading.
+

@@ -1,35 +1,40 @@
 = Examples
 
-All `imageio` plugins share the same `ImageIO` entry point. Add the format's dependency,
-then read the file.
+All three plugins share the same discovery pattern: add the format's artifact, then ask
+ImageIO for a matching reader and read its dimensions.
 
-== Read an SVG
-
-[source,java]
-----
-BufferedImage image = ImageIO.read(new File("image.svg"));
-----
-
-== Read an EMF
+== Measure a file
 
 [source,java]
 ----
-BufferedImage image = ImageIO.read(new File("image.emf"));
+static Dimension sizeOf(File file) throws IOException {
+    try (ImageInputStream iis = ImageIO.createImageInputStream(file)) {
+        Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
+        if (!readers.hasNext()) throw new IOException("Unsupported format: " + file);
+        ImageReader reader = readers.next();
+        reader.setInput(iis);
+        return new Dimension(reader.getWidth(0), reader.getHeight(0));
+    }
+}
 ----
 
-== Read a WMF
+Works for `.svg`, `.emf` and placeable `.wmf` files when the corresponding artifact is on
+the classpath.
+
+== Detect a format without assuming the extension
 
 [source,java]
 ----
-BufferedImage image = ImageIO.read(new File("image.wmf"));
+Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
+if (readers.hasNext()) {
+    System.out.println("Detected: " + readers.next().getFormatName());
+}
 ----
 
-== Read dimensions without rendering
-
-The plugins support reading metadata (e.g. dimensions) without a full render, keeping
-the operation lightweight.
+`SvgImageReaderSpi` checks for `<svg` or `<svg:svg`, `EmfImageReaderSpi` checks for
+`' EMF'` at offset 40, and `WmfImageReaderSpi` checks for the placeable key `0x9AC6CDD7`.
 
 == Next steps
 
-* xref:getting-started.adoc[Getting Started] — add a plugin and read your first image.
-* xref:features.adoc[Features] — the standard-API, lightweight, metadata-focused design.
+* xref:getting-started.adoc[Getting Started] — add a plugin and measure your first image.
+* xref:features.adoc[Features] — the standard-API, detection-only design.

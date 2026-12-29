@@ -1,42 +1,48 @@
 // suppress inspection "AsciiDocLinkResolve" for whole file
-:ghos: https://github.com/verronpro/imageio
 :docs: https://imageio.verron.pro/imageio-wmf
 :blog: https://verron.pro
 
 = ImageIO WMF
 
-The `imageio-wmf` module provides a plugin for the Java ImageIO API to read
-Windows Metafile (WMF) files.
-It allows for high-quality rendering of WMF content into `BufferedImage`
-using the standard ImageIO interface.
+An ImageIO `ImageReaderSpi` that detects *placeable* Windows Metafile (WMF) streams and
+computes their pixel dimensions from the 22-byte Aldus header, without rendering the
+metafile.
 
-== Key Features
+== Why this module exists
 
-* **ImageIO Integration**: Automatically registered as a provider for WMF files.
-* **Vector Quality**: Preserves the vector quality of metafile content during rendering.
-* **Simple API**: Seamlessly integrates with `ImageIO.read()`.
+WMF files embedded in Office documents normally carry a placeable header stating their
+bounding box and physical scale. Office-stamper needs that information to size an image
+without a metafile interpreter. Unlike `imageio-emf`, this plugin exposes no
+`IIOMetadata`.
 
-== Quick Start
+== What it does
+
+* Checks the first four bytes for the little-endian key `0x9AC6CDD7`. Standard WMF files
+  without that key are *not* recognized.
+* Reads the signed-short bounding box and `inch` units, converting to pixels at a fixed
+  96 DPI (`inch` defaults to 1440 when zero).
+* Restores the stream position after reading; `getImageMetadata(...)` returns `null` and
+  `read(...)` throws `UnsupportedOperationException`.
 
 [source,java]
 ----
-BufferedImage image = ImageIO.read(new File("image.wmf"));
+try (ImageInputStream iis = ImageIO.createImageInputStream(new File("image.wmf"))) {
+    Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
+    if (readers.hasNext()) {
+        ImageReader reader = readers.next();
+        reader.setInput(iis);
+        int width = reader.getWidth(0);
+        int height = reader.getHeight(0);
+    }
+}
 ----
 
-== Maven Coordinates
-
-[source,xml]
-----
-<dependency>
-    <groupId>pro.verron.imageio</groupId>
-    <artifactId>imageio-wmf</artifactId>
-    <version>${project.version}</version>
-</dependency>
-----
+Maven coordinates: `pro.verron.imageio:imageio-wmf` (use the latest published version).
+Requires Java 25.
 
 == Documentation
 
-For more information, visit the {docs}[Official Documentation].
+{docs}[Official Documentation]
 
 == Author
 

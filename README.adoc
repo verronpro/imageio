@@ -4,43 +4,51 @@
 :docs: https://imageio.verron.pro
 :blog: https://verron.pro
 
-= ImageIO Modules
+= ImageIO Tools
 
 image:{wrkf}/release.yml/badge.svg[Release Status, link={wrkf}/release.yml]
 image:{wrkf}/pages.yml/badge.svg[Documentation Status, link={wrkf}/pages.yml]
 
-== Introduction
+== What this repository is
 
-This project provides a collection of ImageIO plugins for various vector and metafile formats.
-It allows Java applications to read formats like SVG, EMF, and WMF using the standard `javax.imageio` API.
-
-The primary goal of these modules is to provide a seamless way to integrate vector graphics into Java applications, especially for document generation tools like Office-stamper.
-
-== Key Features
-
-* **Standard API**: Integrated with `ImageIO`, no need for custom loading logic.
-* **Lightweight**: Optimized for properties read and minimal memory footprint.
-* **Metadata Extraction**: Efficiently detect vector files and read dimensions without full rendering.
+A POM aggregator (no published jar) for three small, dependency-free Java ImageIO
+providers that *detect* vector and metafile formats and read their dimensions without
+rendering them. They exist so Office-stamper can size embedded SVG, EMF and WMF images
+without pulling in a full graphics stack.
 
 == Modules
 
-This repository is structured into several modules:
+* {docs}/imageio-svg[`imageio-svg`] — parses the root `<svg>` tag (`width`/`height` or
+  `viewBox`, unit conversion at 96 DPI).
+* {docs}/imageio-emf[`imageio-emf`] — parses the binary `EMR_HEADER`
+  (`rclBounds`/`rclFrame`) and exposes a minimal `IIOMetadata` node.
+* {docs}/imageio-wmf[`imageio-wmf`] — parses the 22-byte placeable WMF header
+  (`0x9AC6CDD7`) and restores the stream position.
 
-* {docs}/imageio-svg[SVG] – Support for Scalable Vector Graphics (SVG).
-* {docs}/imageio-emf[EMF] – Support for Enhanced Metafile (EMF).
-* {docs}/imageio-wmf[WMF] – Support for Windows Metafile (WMF).
+== Usage
 
-== Quick Start
+These readers do not rasterize: `read(...)` throws `UnsupportedOperationException`, and
+`ImageIO.read(...)` is not the API to call. Discover a reader and ask for dimensions:
 
 [source,java]
 ----
-// Just use the standard ImageIO API
-BufferedImage image = ImageIO.read(new File("image.svg"));
+try (ImageInputStream iis = ImageIO.createImageInputStream(input)) {
+    Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
+    if (readers.hasNext()) {
+        ImageReader reader = readers.next();
+        reader.setInput(iis);
+        int width = reader.getWidth(0);
+        int height = reader.getHeight(0);
+    }
+}
 ----
+
+Add only the format artifacts you need (`pro.verron.imageio:imageio-svg`,
+`imageio-emf`, `imageio-wmf`). Requires Java 25.
 
 == Documentation
 
-Comprehensive documentation is available at {docs}[{docs}].
+Full documentation: {docs}[{docs}].
 
 == Author
 

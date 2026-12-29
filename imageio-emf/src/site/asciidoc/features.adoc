@@ -1,22 +1,32 @@
 = Features
 
-`imageio-emf` provides an ImageIO plugin to read Enhanced Metafile (EMF) files.
+`imageio-emf` provides `EmfImageReaderSpi` / `EmfImageReader` for EMF header inspection
+only — no metafile rendering and no native Windows libraries.
 
-== ImageIO integration
+== Detection
 
-Automatically registered as a provider for EMF files — once the dependency is on the
-classpath, `ImageIO.read(...)` handles EMF with no extra setup.
+`canDecodeInput` requires at least 44 readable bytes and checks for `' EMF'` at offset 40.
+Format name `emf`, suffix `emf`, MIME `image/x-emf`.
 
-== Vector quality
+== Dimensions
 
-Preserves the vector quality of metafile content during rendering into a
-`BufferedImage`.
+`getWidth(0)` / `getHeight(0)` read the little-endian `EMR_HEADER` (`type == 1`,
+`nSize >= 88`) and use `rclBounds` deltas in pixels. When that rectangle is empty,
+`rclFrame` (0.01 mm) is converted using DPI estimated from `szlDevice` /
+`szlMillimeters`, falling back to 96 DPI. Byte order is restored after parsing.
 
-== Simple API
+== Metadata
 
-Seamlessly integrates with `ImageIO.read()`, so EMF loads like any other image format.
+`EMFMetadata` returns a `javax_imageio_1.0` `Dimension` node with
+`HorizontalScreenSize` and `VerticalScreenSize` values. This is the only plugin in the
+project that implements `getImageMetadata(...)`.
+
+== Boundaries
+
+* `read(...)` throws `UnsupportedOperationException("EMF rasterization is not supported by this reader")`.
+* Parsing leaves the stream position advanced past the header; reset the stream if you
+  need to read it again.
 
 == Related modules
 
-* xref:index.adoc[ImageIO] — the parent project and the other format plugins.
-* `imageio-svg` / `imageio-wmf` — SVG and WMF support.
+* xref:index.adoc[ImageIO Tools] — the parent project and the other format plugins.

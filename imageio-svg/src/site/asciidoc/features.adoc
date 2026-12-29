@@ -1,21 +1,26 @@
 = Features
 
-`imageio-svg` provides an ImageIO plugin to read Scalable Vector Graphics (SVG) files.
+`imageio-svg` provides `SvgImageReaderSpi` / `SvgImageReader` for SVG dimension reading
+only — no XML parser, no rendering library.
 
-== ImageIO integration
+== Detection
 
-Automatically registered as a provider for SVG files — once the dependency is on the
-classpath, `ImageIO.read(...)` handles SVG with no extra setup.
+`canDecodeInput` reads up to the first 2048 bytes and looks for the literal `<svg` or
+`<svg:svg`. Format name `svg`, suffix `svg`, MIME `image/svg+xml`.
 
-== High quality
+== Dimensions and units
 
-Leverages Apache Batik for accurate vector rendering into a `BufferedImage`.
+`getWidth(0)` / `getHeight(0)` scan up to 8192 bytes for the root tag's `width` and
+`height` attributes, falling back to a four-token `viewBox`. Units `px`, `in`, `cm`,
+`mm`, `pt` and `pc` are converted at 96 DPI with integer truncation. No CSS, `%` units,
+XML entities or namespace resolution.
 
-== Simple API
+== Boundaries
 
-Use `ImageIO.read()` to load SVG files just like any other image format.
+* `read(...)` throws `UnsupportedOperationException("SVG rasterization is not supported by this reader")`.
+* `getImageMetadata(...)` and `getStreamMetadata()` return `null`; only dimensions are
+  available.
 
 == Related modules
 
-* xref:index.adoc[ImageIO] — the parent project and the other format plugins.
-* `imageio-emf` / `imageio-wmf` — EMF and WMF support.
+* xref:index.adoc[ImageIO Tools] — the parent project and the other format plugins.

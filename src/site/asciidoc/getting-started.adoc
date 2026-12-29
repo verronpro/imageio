@@ -1,28 +1,52 @@
 = Getting Started
 
-This guide gets the `imageio` modules working in a project: add a plugin, build from
-source, and read your first vector image through the standard `ImageIO` API.
+This guide adds one of the `imageio` format providers and measures a vector image through
+the standard `ImageIO` SPI.
 
 == Prerequisites
 
-* A JDK matching the project baseline: **Java 25** (set via `maven.compiler.release`).
-* **Apache Maven 3.9+** (or the project's Maven wrapper, if present).
+* **Java 25** (`maven.compiler.release`).
+* **Apache Maven 3.9+**.
 
-== Add a plugin
-
-Pick the format you need. For SVG:
+== Add the format you need
 
 [source,xml]
 ----
 <dependency>
     <groupId>pro.verron.imageio</groupId>
     <artifactId>imageio-svg</artifactId>
-    <version>${project.version}</version>
+    <version>3.4</version>
 </dependency>
 ----
 
-The plugins (`imageio-svg`, `imageio-emf`, `imageio-wmf`) register themselves as
-`ImageIO` providers, so no manual registration is needed.
+Swap `imageio-svg` for `imageio-emf` or `imageio-wmf`. Each artifact registers its
+`ImageReaderSpi` through `META-INF/services`, so no manual setup is needed, and each has
+no compile-time dependencies beyond `java.desktop`.
+
+== Measure your first image
+
+These readers detect formats and read dimensions; they do not rasterize. Use
+`ImageIO.getImageReaders(...)`, not `ImageIO.read(...)` (which throws
+`UnsupportedOperationException`):
+
+[source,java]
+----
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+import java.io.File;
+import java.util.Iterator;
+
+try (ImageInputStream iis = ImageIO.createImageInputStream(new File("image.svg"))) {
+    Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
+    if (readers.hasNext()) {
+        ImageReader reader = readers.next();
+        reader.setInput(iis);
+        int width = reader.getWidth(0);
+        int height = reader.getHeight(0);
+    }
+}
+----
 
 == Build from source
 
@@ -33,19 +57,8 @@ cd imageio
 mvn install
 ----
 
-== Read your first image
-
-[source,java]
-----
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.File;
-
-BufferedImage image = ImageIO.read(new File("image.svg"));
-----
-
 == Where to go next
 
-* xref:features.adoc[Features] — the standard-API, lightweight, metadata-focused design.
-* xref:examples.adoc[Examples] — reading SVG, EMF, and WMF.
-* xref:index.adoc[Overview] — the project README and links to the full documentation.
+* xref:features.adoc[Features] — the shared design and format differences.
+* xref:examples.adoc[Examples] — detection and dimension reading for each format.
+* xref:index.adoc[Overview] — why this project exists and which module to pick.

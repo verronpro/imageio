@@ -1,32 +1,31 @@
 = Features
 
-`imageio` is a collection of ImageIO plugins for vector and metafile formats (SVG, EMF,
-WMF). They let Java applications read these formats through the standard
-`javax.imageio` API.
+`imageio` is a POM aggregating three small ImageIO providers for SVG, EMF and WMF. They
+share a narrow goal: detect a format and report its dimensions without rendering it.
 
-== Standard API
+== Standard SPI, narrow scope
 
-Integrated with `ImageIO`, so there is no custom loading logic to write — just call
-`ImageIO.read(...)`. Each plugin auto-registers as a provider for its format.
+Each plugin registers an `ImageReaderSpi` (`javax.imageio.spi.ImageReaderSpi`) for its
+format. Discovery goes through `ImageIO.getImageReaders(ImageInputStream)`; each reader
+implements `getWidth(0)` and `getHeight(0)` only. `read(...)` throws
+`UnsupportedOperationException` in all three, so these are *not* rasterizers.
 
-== Lightweight
+== No runtime dependencies
 
-Optimized for properties read and a minimal memory footprint, so reading metadata is
-cheap even on large images.
+Each artifact uses only `java.desktop` and a hand-written header or tag parser — no Batik,
+no native libraries, no XML parser for SVG. That makes them cheap to add to document
+generation pipelines such as Office-stamper.
 
-== Metadata extraction
+== What differs between formats
 
-Efficiently detect vector files and read their dimensions *without* performing a full
-render — useful for indexing, thumbnailing, or validation pipelines.
-
-== Design goals
-
-* *Seamless integration*: drop in a dependency and the format just works with `ImageIO`.
-* *Document-generation friendly*: built to feed vector graphics into tools like
-  Office-stamper.
+* *SVG* (`imageio-svg`): scans the root `<svg>` tag for `width`/`height` or `viewBox`
+  and converts physical units at 96 DPI; `getImageMetadata(...)` returns `null`.
+* *EMF* (`imageio-emf`): reads the binary `EMR_HEADER` (`rclBounds`, falling back to
+  `rclFrame` and device DPI) and is the only plugin exposing `IIOMetadata`.
+* *WMF* (`imageio-wmf`): reads the 22-byte placeable header (`0x9AC6CDD7`) at 96 DPI
+  and restores the stream position; headerless WMF is not supported.
 
 == Related modules
 
-* `imageio-svg` — Scalable Vector Graphics support (via Apache Batik).
-* `imageio-emf` — Enhanced Metafile support.
-* `imageio-wmf` — Windows Metafile support.
+* link:imageio-svg/index.html[`imageio-svg`], link:imageio-emf/index.html[`imageio-emf`],
+  link:imageio-wmf/index.html[`imageio-wmf`] — one artifact per format.

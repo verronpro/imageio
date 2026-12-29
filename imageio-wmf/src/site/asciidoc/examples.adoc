@@ -1,23 +1,38 @@
 = Examples
 
 Practical snippets for `imageio-wmf`. The plugin is used through the standard `ImageIO`
-API.
+SPI and only reads header information from placeable WMF streams.
 
-== Read a WMF file
+== Measure a WMF file
 
 [source,java]
 ----
-BufferedImage image = ImageIO.read(new File("image.wmf"));
+try (ImageInputStream iis = ImageIO.createImageInputStream(new File("image.wmf"))) {
+    Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
+    if (readers.hasNext()) {
+        ImageReader reader = readers.next();
+        reader.setInput(iis);
+        int width = reader.getWidth(0);
+        int height = reader.getHeight(0);
+    }
+}
 ----
 
 == Read from a stream
 
 [source,java]
 ----
-BufferedImage image = ImageIO.read(inputStream);
+try (ImageInputStream iis = ImageIO.createImageInputStream(inputStream)) {
+    Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
+    if (readers.hasNext()) {
+        ImageReader reader = readers.next();
+        reader.setInput(iis);
+        System.out.println(reader.getWidth(0) + "x" + reader.getHeight(0));
+    }
+}
 ----
 
 == Next steps
 
-* xref:getting-started.adoc[Getting Started] — add the dependency and read your first WMF.
-* xref:features.adoc[Features] — ImageIO integration and vector-quality rendering.
+* xref:getting-started.adoc[Getting Started] — add the dependency and measure your first WMF.
+* xref:features.adoc[Features] — placeable header rules and limits.

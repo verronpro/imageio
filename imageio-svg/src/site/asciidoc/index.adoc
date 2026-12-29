@@ -1,1 +1,50 @@
-include::../../../README.adoc[]
+= ImageIO SVG
+
+Detects SVG files and extracts their dimensions from the root `<svg>` tag, with no XML
+parser, no rendering library, and no runtime dependencies.
+
+xref:getting-started.adoc[Get started] xref:features.adoc[Features]
+
+`pro.verron.imageio:imageio-svg` · MIT License · link:../index.html[All modules]
+
+== Why this module exists
+
+Office-stamper needs an SVG image's size while building an OOXML package; invoking a
+full SVG rasterizer just to measure a file would be overkill. `imageio-svg` registers
+`SvgImageReaderSpi` with ImageIO so callers can discover SVG streams through the standard
+SPI and ask for width and height without adding Batik or another graphics engine.
+
+Compared with the parent project, this artifact contains only the SVG format logic.
+Compared with `imageio-emf` and `imageio-wmf`, it parses text attributes rather than
+binary headers.
+
+== What it does
+
+* *Detection*: `canDecodeInput` inspects the first 2048 bytes for `<svg` or `<svg:svg`.
+* *Dimensions*: scans up to 8192 bytes for the root tag's `width`/`height` attributes,
+  falling back to a four-number `viewBox`.
+* *Unit handling*: `px`, `in`, `cm`, `mm`, `pt` and `pc` converted at 96 DPI with integer
+  truncation; explicit `width`/`height` take precedence over `viewBox`.
+* *Boundaries*: no CSS, `%` units, XML entities or rasterization.
+  `SvgImageReader.read(...)` throws `UnsupportedOperationException`, and
+  `getImageMetadata(...)` returns `null`.
+
+[source,java]
+----
+try (ImageInputStream iis = ImageIO.createImageInputStream(new File("image.svg"))) {
+    Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
+    if (readers.hasNext()) {
+        ImageReader reader = readers.next();
+        reader.setInput(iis);
+        int width = reader.getWidth(0);
+        int height = reader.getHeight(0);
+    }
+}
+----
+
+== Explore the documentation
+
+* xref:getting-started.adoc[Getting Started] — add the dependency and measure your first SVG.
+* xref:features.adoc[Features] — detection rules, unit conversion, and limits.
+* xref:examples.adoc[Examples] — dimension reading from a file or a stream.
+

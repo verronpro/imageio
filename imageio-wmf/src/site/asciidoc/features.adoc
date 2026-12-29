@@ -1,22 +1,27 @@
 = Features
 
-`imageio-wmf` provides an ImageIO plugin to read Windows Metafile (WMF) files.
+`imageio-wmf` provides `WmfImageReaderSpi` / `WmfImageReader` for placeable WMF header
+inspection only — no metafile rendering.
 
-== ImageIO integration
+== Detection
 
-Automatically registered as a provider for WMF files — once the dependency is on the
-classpath, `ImageIO.read(...)` handles WMF with no extra setup.
+`canDecodeInput` checks the first four bytes for the little-endian Aldus placeable key
+`0x9AC6CDD7`. Format name `wmf`, suffixes `wmf`, MIMEs `image/x-wmf`, `image/wmf` and
+`application/x-msmetafile`. Standard WMF files without the placeable header are *not*
+recognized.
 
-== Vector quality
+== Dimensions
 
-Preserves the vector quality of metafile content during rendering into a
-`BufferedImage`.
+`getWidth(0)` / `getHeight(0)` read the signed-short bounding box and `inch`
+(units-per-inch) from the 22-byte header, then compute pixels at a fixed 96 DPI
+(defaulting `inch` to 1440 when zero). The reader restores the stream position before
+returning.
 
-== Simple API
+== Boundaries
 
-Seamlessly integrates with `ImageIO.read()`, so WMF loads like any other image format.
+* `getImageMetadata(...)` returns `null`.
+* `read(...)` throws `UnsupportedOperationException("WMF rasterization is not supported by this reader")`.
 
 == Related modules
 
-* xref:index.adoc[ImageIO] — the parent project and the other format plugins.
-* `imageio-svg` / `imageio-emf` — SVG and EMF support.
+* xref:index.adoc[ImageIO Tools] — the parent project and the other format plugins.
